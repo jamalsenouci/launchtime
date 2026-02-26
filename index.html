@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaunchTime</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0c0e14;
+  --bg-card: #12151e;
+  --bg-hover: #181c28;
+  --border: #1e2333;
+  --border-light: #2a3048;
+  --text: #e8ecf4;
+  --text-secondary: #8892a8;
+  --text-muted: #555e74;
+  --green: #34d399;
+  --green-bg: #34d39912;
+  --yellow: #fbbf24;
+  --yellow-bg: #fbbf2412;
+  --red: #f87171;
+  --red-bg: #f8717112;
+  --blue: #60a5fa;
+  --blue-bg: #60a5fa12;
+  --purple: #a78bfa;
+  --radius: 10px;
+  --font: "Inter", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", monospace;
+}
+
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+h1 span { color: var(--green); }
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border-light); }
+.btn-green { color: var(--green); }
+.btn-green:hover { background: var(--green-bg); border-color: var(--green); }
+.btn-red { color: var(--red); }
+.btn-red:hover { background: var(--red-bg); border-color: var(--red); }
+.btn-blue { color: var(--blue); }
+.btn-blue:hover { background: var(--blue-bg); border-color: var(--blue); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+.agent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agent-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  transition: border-color 0.15s;
+}
+.agent-card:hover { border-color: var(--border-light); }
+
+.agent-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.status-dot.loaded { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.status-dot.unloaded { background: var(--text-muted); }
+.status-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+.agent-label {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  flex: 1;
+}
+
+.agent-status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.agent-status.loaded { color: var(--green); background: var(--green-bg); }
+.agent-status.unloaded { color: var(--text-muted); background: var(--bg-hover); }
+.agent-status.error { color: var(--red); background: var(--red-bg); }
+
+.agent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.meta-item svg { width: 14px; height: 14px; opacity: 0.5; }
+.meta-label { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-right: 2px; }
+
+.agent-command {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg);
+  padding: 8px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 14px;
+}
+
+.agent-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Log viewer */
+.log-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.log-overlay.open { display: flex; }
+
+.log-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: min(90vw, 720px);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.log-header h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.log-content {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.log-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.log-close:hover { color: var(--text); }
+
+/* Confirm dialog */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.confirm-overlay.open { display: flex; }
+
+.confirm-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 400px;
+  text-align: center;
+}
+.confirm-box p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.confirm-box .confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 300;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { border-color: var(--red); color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1><span>Launch</span>Time</h1>
+    <div class="header-actions">
+      <button class="btn" onclick="refresh()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.418A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg>
+        Refresh
+      </button>
+    </div>
+  </header>
+  <div class="agent-list" id="agentList">
+    <div class="empty-state">Loading agents...</div>
+  </div>
+</div>
+
+<div class="log-overlay" id="logOverlay">
+  <div class="log-panel">
+    <div class="log-header">
+      <h3 id="logTitle">Logs</h3>
+      <button class="log-close" onclick="closeLog()">&times;</button>
+    </div>
+    <div class="log-content" id="logContent">Loading...</div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmText"></p>
+    <div class="confirm-actions">
+      <button class="btn" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-red" id="confirmBtn" onclick="doConfirm()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let agents = [];
+let confirmAction = null;
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  return res.json();
+}
+
+function toast(msg, isError) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isError ? " error" : "");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = "toast", 2500);
+}
+
+function statusClass(agent) {
+  if (!agent.loaded) return "unloaded";
+  if (agent.exit_status !== null && agent.exit_status !== 0) return "error";
+  return "loaded";
+}
+
+function statusText(agent) {
+  if (!agent.loaded) return "Unloaded";
+  if (agent.exit_status !== null && agent.exit_status !== 0) return "Exit " + agent.exit_status;
+  return "Loaded";
+}
+
+function friendlyLabel(label) {
+  return label.replace(/^com\.\w+\./, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function render() {
+  const list = $("agentList");
+  if (!agents.length) {
+    list.innerHTML = '<div class="empty-state">No launch agents found in ~/Library/LaunchAgents</div>';
+    return;
+  }
+  list.innerHTML = agents.map(a => {
+    const sc = statusClass(a);
+    const logBtns = [];
+    if (a.stdout_log) logBtns.push(`<button class="btn btn-sm" onclick="viewLog('${esc(a.stdout_log)}', '${esc(a.label)}')">View Logs</button>`);
+    if (a.stderr_log && a.stderr_log !== a.stdout_log) logBtns.push(`<button class="btn btn-sm" onclick="viewLog('${esc(a.stderr_log)}', '${esc(a.label)} — stderr')">Stderr</button>`);
+
+    return `
+      <div class="agent-card">
+        <div class="agent-top">
+          <div class="status-dot ${sc}"></div>
+          <div class="agent-label">${esc(friendlyLabel(a.label))}</div>
+          <div class="agent-status ${sc}">${statusText(a)}</div>
+        </div>
+        <div class="agent-meta">
+          <div class="meta-item">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 3.5a.5.5 0 0 0-1 0V8a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 7.71V3.5z"/><path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/></svg>
+            <span>${esc(a.schedule)}</span>
+          </div>
+          <div class="meta-item" style="color:var(--text-muted);font-size:12px">
+            ${esc(a.label)}
+          </div>
+        </div>
+        <div class="agent-command" title="${esc(a.command)}">${esc(a.command)}</div>
+        <div class="agent-actions">
+          ${a.loaded
+            ? `<button class="btn btn-sm btn-blue" onclick="runAgent('${esc(a.label)}')">Run Now</button>
+               <button class="btn btn-sm btn-red" onclick="unloadAgent('${esc(a.label)}')">Unload</button>`
+            : `<button class="btn btn-sm btn-green" onclick="loadAgent('${esc(a.label)}')">Load</button>`
+          }
+          ${logBtns.join("")}
+          <button class="btn btn-sm btn-red" onclick="deleteAgent('${esc(a.label)}')">Delete</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+async function refresh() {
+  try {
+    agents = await api("/api/agents");
+    render();
+  } catch (e) {
+    toast("Failed to fetch agents", true);
+  }
+}
+
+async function loadAgent(label) {
+  const res = await api("/api/load", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({label}) });
+  if (res.ok) { toast("Loaded " + friendlyLabel(label)); refresh(); }
+  else toast(res.error || "Failed to load", true);
+}
+
+async function unloadAgent(label) {
+  const res = await api("/api/unload", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({label}) });
+  if (res.ok) { toast("Unloaded " + friendlyLabel(label)); refresh(); }
+  else toast(res.error || "Failed to unload", true);
+}
+
+async function runAgent(label) {
+  const res = await api("/api/run", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({label}) });
+  if (res.ok) { toast("Started " + friendlyLabel(label)); setTimeout(refresh, 1500); }
+  else toast(res.error || "Failed to start", true);
+}
+
+function deleteAgent(label) {
+  $("confirmText").textContent = `Delete "${friendlyLabel(label)}"? This will unload and remove the plist file.`;
+  confirmAction = async () => {
+    const res = await api("/api/delete", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({label}) });
+    if (res.ok) { toast("Deleted " + friendlyLabel(label)); refresh(); }
+    else toast(res.error || "Failed to delete", true);
+  };
+  $("confirmOverlay").classList.add("open");
+}
+
+function closeConfirm() { $("confirmOverlay").classList.remove("open"); confirmAction = null; }
+function doConfirm() { if (confirmAction) confirmAction(); closeConfirm(); }
+
+async function viewLog(path, title) {
+  $("logTitle").textContent = title || "Logs";
+  $("logContent").textContent = "Loading...";
+  $("logOverlay").classList.add("open");
+  try {
+    const res = await api("/api/logs?path=" + encodeURIComponent(path) + "&lines=80");
+    $("logContent").textContent = res.content || "(empty log file)";
+    $("logContent").scrollTop = $("logContent").scrollHeight;
+  } catch (e) {
+    $("logContent").textContent = "Failed to load logs.";
+  }
+}
+
+function closeLog() { $("logOverlay").classList.remove("open"); }
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeLog(); closeConfirm(); }
+});
+
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>
